@@ -1,4 +1,4 @@
-const crypto = require('crypto');
+const {readRaw,validMeta,split,forward}=require('./lib/booking-relay');
 const https = require('https');
 const { getAIResponse, checkHandoff } = require('./lib/ai');
 const { triggerHandoff } = require('./lib/handoff');
@@ -263,8 +263,25 @@ module.exports = async (req, res) => {
 
   // POST — receive messages
   if (req.method === 'POST') {
-    const body = req.body;
-    if (body.object !== 'page') return res.status(200).send('OK');
+    let body;
+    if(process.env.MESSENGER_BOOKING_RELAY_ENABLED==='true'){
+      try{
+        const raw=await readRaw(req);
+        if(!validMeta(raw,req.headers['x-hub-signature-256'],FB_APP_SECRET))return res.status(403).send('Invalid signature');
+        body=JSON.parse(raw.toString('utf8'));
+        if(body?.object==='page'){
+          const partition=split(body);
+          // Forward first. Failure returns 503 without triggering legacy AI replies.
+          await forward(partition.booking);
+          for(const entry of partition.booking.entry)for(const event of entry.messaging){
+            if(event.sender?.id&&!event.message?.is_echo)await cancelFollowUp(event.sender.id);
+          }
+          body=partition.legacy;
+        }
+      }catch(err){return res.status(err.status||503).send('Booking relay unavailable');}
+    }else body=req.body;
+
+    if (body?.object !== 'page') return res.status(200).send('OK');
 
     try {
       for (const entry of body.entry || []) {
@@ -276,6 +293,7 @@ module.exports = async (req, res) => {
         }
 
         for (const event of entry.messaging || []) {
+          if(event.message?.is_echo)continue;
           // Handle postbacks (button clicks)
           const postbackPayload = event.postback?.payload;
           const messageText = event.message?.text;
