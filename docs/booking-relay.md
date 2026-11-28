@@ -81,3 +81,14 @@ Inbox before any manual response.
 Local tests: `npm ci --ignore-scripts && npm test`. Tests use synthetic tokens and no provider
 requests. Preview acceptance must verify Vercel raw-body behavior with synthetic signed empty
 Page events, and confirm invalid signatures are rejected; never send test events to customers.
+
+## Preview attempt
+
+The production callback was checked with an unsigned GET and returned HTTP 503
+`DEPLOYMENT_PAUSED`. Vercel reported the requested preview deployment as `BLOCKED`
+with no build events. The project was not unpaused: doing so would reactivate the
+old production callback before migration/testing. A branch-scoped preview fixture
+App secret was generated for a raw-body test (it is not a real Meta credential);
+the branch-scoped relay enable flag was reset to false when the experiment stopped.
+Runtime raw-body acceptance therefore remains unverified. Local unit tests and
+GitHub CI passed. Do not claim this is a live, end-to-end tested booking bot.
