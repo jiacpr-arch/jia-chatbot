@@ -1,4 +1,5 @@
 const https = require('https');
+const {suppressLegacyFollowup}=require('../lib/booking-relay');
 const { getReadyMessages, markSent } = require('../lib/follow-up');
 
 const CRON_SECRET = process.env.CRON_SECRET || '';
@@ -46,6 +47,7 @@ module.exports = async (req, res) => {
 
   let sent = 0;
   for (const msg of messages) {
+    if(suppressLegacyFollowup(msg))continue;
     const ok = await sendFollowUp(msg.psid, msg.message, msg.pageToken, msg.tag);
     if (ok) {
       await markSent(msg.id, msg.index);

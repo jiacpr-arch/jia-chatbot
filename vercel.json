@@ -2,6 +2,7 @@
   "version": 2,
   "routes": [
     { "src": "/api/messenger", "dest": "/api/messenger.js" },
+    { "src": "/api/messenger-send", "dest": "/api/messenger-send.js" },
     { "src": "/api/line", "dest": "/api/line.js" },
     { "src": "/api/test", "dest": "/api/test.js" },
     { "src": "/api/leadgen", "dest": "/api/leadgen.js" },
